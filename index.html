@@ -500,3 +500,557 @@ button.secondary{
 </section>
 
 </main>
+<script>
+const SUPABASE_URL="https://yqvibifsssvkodxjvazi.supabase.co";
+const SUPABASE_KEY="sb_publishable_b6_MmXSzLwJ2hVYbK_OBkQ_AEelZVPO";
+const SENHA_MEMBROS="1234";
+
+const db=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $=id=>document.getElementById(id);
+
+let fotoAtual="";
+let canalChat=null;
+
+function esc(s){
+  return String(s??"")
+  .replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  }[c]));
+}
+
+function setMsg(id,text,ok=false){
+  $(id).className=ok?"ok":"err";
+  $(id).textContent=text;
+}
+
+function mostrarSite(){
+  $("login").classList.add("hidden");
+  $("adm").classList.add("hidden");
+  $("site").classList.remove("hidden");
+  iniciarChat();
+}
+
+function entrar(){
+  if($("senha").value!==SENHA_MEMBROS){
+    setMsg("loginMsg","Senha incorreta.");
+    return;
+  }
+
+  sessionStorage.setItem("tk_membro","1");
+  mostrarSite();
+}
+
+function abrirAdm(){
+  $("login").classList.add("hidden");
+  $("site").classList.add("hidden");
+  $("adm").classList.remove("hidden");
+}
+
+function fecharAdm(){
+  $("adm").classList.add("hidden");
+
+  if(sessionStorage.getItem("tk_membro")==="1"){
+    mostrarSite();
+  }else{
+    $("login").classList.remove("hidden");
+  }
+}
+
+function sairAdm(){
+  sessionStorage.removeItem("tk_adm_senha");
+  $("painel").classList.add("hidden");
+  $("admLogin").classList.remove("hidden");
+  $("admSenha").value="";
+}
+
+function atualizarParticipacao(){
+  $("eventoBox").classList.toggle(
+    "hidden",
+    $("participa").value!=="true"
+  );
+}
+
+function avatarPadrao(){
+  return "data:image/svg+xml,"+
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'+
+    '<rect width="100" height="100" fill="#222"/>'+
+    '<circle cx="50" cy="36" r="20" fill="#ffb000"/>'+
+    '<circle cx="50" cy="100" r="38" fill="#ffb000"/>'+
+    '</svg>'
+  );
+}
+
+$("avatar").src=avatarPadrao();
+
+$("foto").addEventListener("change",async e=>{
+  const file=e.target.files?.[0];
+
+  if(!file)return;
+
+  try{
+    fotoAtual=await reduzirImagem(file);
+
+    $("avatar").src=fotoAtual;
+
+    setMsg(
+      "cadMsg",
+      "Foto carregada ✅",
+      true
+    );
+
+  }catch(err){
+    console.error(err);
+
+    setMsg(
+      "cadMsg",
+      "Não consegui processar essa foto."
+    );
+  }
+});
+
+function reduzirImagem(file){
+  return new Promise((resolve,reject)=>{
+
+    const reader=new FileReader();
+
+    reader.onerror=reject;
+
+    reader.onload=ev=>{
+
+      const img=new Image();
+
+      img.onerror=reject;
+
+      img.onload=()=>{
+
+        const canvas=
+          document.createElement("canvas");
+
+        const size=180;
+
+        canvas.width=size;
+        canvas.height=size;
+
+        const ctx=
+          canvas.getContext("2d");
+
+        const side=
+          Math.min(img.width,img.height);
+
+        const sx=
+          (img.width-side)/2;
+
+        const sy=
+          (img.height-side)/2;
+
+        ctx.drawImage(
+          img,
+          sx,
+          sy,
+          side,
+          side,
+          0,
+          0,
+          size,
+          size
+        );
+
+        resolve(
+          canvas.toDataURL(
+            "image/jpeg",
+            0.72
+          )
+        );
+      };
+
+      img.src=ev.target.result;
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+async function salvar(){
+
+  const idade=
+    Number($("idade").value);
+
+  const participa=
+    $("participa").value==="true";
+
+  if(
+    !$("nome").value.trim() ||
+    !$("nick").value.trim() ||
+    !$("game_id").value.trim() ||
+    !idade ||
+    !$("genero").value ||
+    !$("celular").value.trim() ||
+    !$("pix").value.trim()
+  ){
+    setMsg(
+      "cadMsg",
+      "Preencha todos os campos."
+    );
+    return;
+  }
+
+  if(
+    participa &&
+    !$("modalidade").value
+  ){
+    setMsg(
+      "cadMsg",
+      "Escolha a modalidade."
+    );
+    return;
+  }
+
+  if(
+    participa &&
+    $("tipo").value==="Apostado 18+" &&
+    idade<18
+  ){
+    setMsg(
+      "cadMsg",
+      "Apostado é somente para maiores de 18 anos."
+    );
+    return;
+  }
+
+  $("cadMsg").className="muted";
+  $("cadMsg").textContent="Salvando...";
+
+  const {error}=
+    await db
+    .from("members")
+    .insert({
+
+      nome:
+        $("nome").value.trim(),
+
+      nick:
+        $("nick").value.trim(),
+
+      game_id:
+        $("game_id").value.trim(),
+
+      idade,
+
+      genero:
+        $("genero").value,
+
+      celular:
+        $("celular").value.trim(),
+
+      pix:
+        $("pix").value.trim(),
+
+      avatar_url:
+        fotoAtual || null,
+
+      participa,
+
+      modalidade:
+        participa
+        ? $("modalidade").value
+        : null,
+
+      tipo_evento:
+        participa
+        ? $("tipo").value
+        : null
+    });
+
+  if(error){
+    console.error(error);
+
+    setMsg(
+      "cadMsg",
+      "Erro ao salvar: "+error.message
+    );
+
+    return;
+  }
+
+  localStorage.setItem(
+    "tk_nick",
+    $("nick").value.trim()
+  );
+
+  $("chatNick").value=
+    $("nick").value.trim();
+
+  setMsg(
+    "cadMsg",
+    "✅ Inscrição salva no banco!",
+    true
+  );
+}
+
+async function carregarChat(){
+
+  const {data,error}=
+    await db
+    .from("chat_messages")
+    .select("*")
+    .order(
+      "created_at",
+      {ascending:true}
+    )
+    .limit(100);
+
+  if(error){
+    console.error(error);
+
+    $("chat").innerHTML=
+      '<span class="err">Erro ao carregar chat.</span>';
+
+    return;
+  }
+
+  $("chat").innerHTML=
+    (data||[])
+    .map(m=>`
+      <div class="msg">
+        <b>${esc(m.nick)}</b><br>
+        ${esc(m.mensagem)}
+      </div>
+    `)
+    .join("")
+    ||
+    '<span class="muted">Nenhuma mensagem ainda.</span>';
+
+  $("chat").scrollTop=
+    $("chat").scrollHeight;
+}
+
+async function enviar(){
+
+  const nick=
+    $("chatNick").value.trim();
+
+  const mensagem=
+    $("texto").value.trim();
+
+  if(!nick || !mensagem){
+    setMsg(
+      "chatMsg",
+      "Digite Nick e mensagem."
+    );
+    return;
+  }
+
+  const {error}=
+    await db
+    .from("chat_messages")
+    .insert({
+      nick,
+      mensagem,
+      avatar_url:
+        fotoAtual || null
+    });
+
+  if(error){
+    console.error(error);
+
+    setMsg(
+      "chatMsg",
+      "Erro ao enviar: "+error.message
+    );
+
+    return;
+  }
+
+  $("texto").value="";
+
+  localStorage.setItem(
+    "tk_nick",
+    nick
+  );
+
+  setMsg(
+    "chatMsg",
+    "Mensagem enviada ✅",
+    true
+  );
+}
+
+function iniciarChat(){
+
+  const salvo=
+    localStorage.getItem("tk_nick");
+
+  if(salvo){
+    $("chatNick").value=salvo;
+  }
+
+  carregarChat();
+
+  if(canalChat)return;
+
+  canalChat=
+    db
+    .channel("tk-chat-final")
+    .on(
+      "postgres_changes",
+      {
+        event:"INSERT",
+        schema:"public",
+        table:"chat_messages"
+      },
+      ()=>{
+        carregarChat();
+      }
+    )
+    .subscribe();
+}
+
+async function entrarAdm(){
+
+  const senha=
+    $("admSenha").value.trim();
+
+  if(!senha){
+    setMsg(
+      "admMsg",
+      "Digite a senha do ADM."
+    );
+    return;
+  }
+
+  $("admMsg").className="muted";
+  $("admMsg").textContent="Validando...";
+
+  const ok=
+    await carregarAdm(senha);
+
+  if(ok){
+
+    sessionStorage.setItem(
+      "tk_adm_senha",
+      senha
+    );
+
+    $("admLogin")
+      .classList.add("hidden");
+
+    $("painel")
+      .classList.remove("hidden");
+  }
+}
+
+async function carregarAdm(
+  senha=sessionStorage.getItem("tk_adm_senha")
+){
+
+  if(!senha){
+    setMsg(
+      "admMsg",
+      "Digite a senha do ADM."
+    );
+    return false;
+  }
+
+  const {data,error}=
+    await db.rpc(
+      "adm_members",
+      {
+        p_senha:senha
+      }
+    );
+
+  if(error){
+    console.error(error);
+
+    setMsg(
+      "admMsg",
+      "Não entrou no ADM: "+error.message
+    );
+
+    return false;
+  }
+
+  const a=data || [];
+
+  $("total").textContent=
+    a.length;
+
+  $("sim").textContent=
+    a.filter(
+      x=>x.participa
+    ).length;
+
+  $("nao").textContent=
+    a.filter(
+      x=>!x.participa
+    ).length;
+
+  $("membros").innerHTML=
+    a.map(x=>`
+
+      <div class="member">
+
+        <b>${esc(x.nick)}</b>
+        — ${esc(x.nome)}
+
+        <br>
+
+        ID: ${esc(x.game_id)}
+        |
+        Idade: ${esc(x.idade)}
+
+        <br>
+
+        ${esc(x.genero)}
+        |
+        ${
+          x.participa
+          ? "✅ Participa"
+          : "❌ Não participa"
+        }
+
+        <br>
+
+        Modalidade:
+        ${esc(x.modalidade || "-")}
+
+        <br>
+
+        WhatsApp:
+        ${esc(x.celular || "-")}
+
+        <br>
+
+        PIX:
+        ${esc(x.pix || "-")}
+
+      </div>
+
+    `)
+    .join("")
+    ||
+    '<p class="muted">Nenhum membro cadastrado.</p>';
+
+  return true;
+}
+
+atualizarParticipacao();
+
+if(
+  sessionStorage.getItem("tk_membro")==="1"
+){
+  mostrarSite();
+}
+</script>
+
+</body>
+</html>
