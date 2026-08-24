@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOP KILLERS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05070a;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#090d12;border-bottom:1px solid #333}
+.logo{font-size:28px;font-weight:900}.logo span{color:#ff9d00}
+main{max-width:900px;margin:auto;padding:20px}
+.card{background:#0d1218;border:1px solid #303844;border-radius:14px;padding:20px;margin-bottom:18px}
+h1,h2{margin-top:5px}h2{color:#ffb000}
+input,select,textarea{width:100%;padding:14px;margin:6px 0 12px;background:#080b10;border:1px solid #39424e;border-radius:8px;color:white;font-size:16px}
+button{padding:14px 18px;border:0;border-radius:8px;background:#ff9d00;color:#111;font-weight:bold;font-size:15px;cursor:pointer}
+label{font-weight:bold;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.avatar{width:85px;height:85px;border-radius:50%;object-fit:cover;background:#222;border:2px solid #ff9d00}
+.chat{height:260px;overflow:auto;background:#05070a;border:1px solid #333;border-radius:8px;padding:12px;margin-bottom:10px}
+.msg{background:#151b23;padding:9px;border-radius:8px;margin-bottom:7px}
+.bigchat{width:100%;font-size:18px;margin-bottom:15px}
+.badge{display:inline-block;padding:5px 9px;background:#222;border-radius:20px;margin:3px}
+.admin{border:1px solid #ff9d00}
+.member{padding:12px;border-bottom:1px solid #333}
+.ok{color:#54e37c}.no{color:#ff6262}
+small{color:#9ca5b2}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.logo{font-size:23px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo"><span>TK</span> TOP KILLERS</div>
+</header>
+
+<main>
+
+<div class="card">
+<h1>🔥 TOP KILLERS</h1>
+<p>Área oficial dos membros da guilda.</p>
+<button class="bigchat" onclick="document.getElementById('chatArea').scrollIntoView({behavior:'smooth'})">💬 ABRIR CHAT TOP KILLERS</button>
+</div>
+
+<div class="card">
+<h2>👤 Perfil do jogador</h2>
+
+<center>
+<img id="avatar" class="avatar" alt="Avatar">
+<br><br>
+<input type="file" accept="image/*" onchange="foto(this)">
+</center>
+
+<div class="grid">
+<div><label>Nome</label><input id="nome" placeholder="Seu nome"></div>
+<div><label>Nick</label><input id="nick" placeholder="Nick no Free Fire"></div>
+<div><label>ID</label><input id="idff" placeholder="ID do Free Fire"></div>
+<div><label>Idade</label><input id="idade" type="number" placeholder="Idade"></div>
+</div>
+
+<label>Sexo</label>
+<select id="sexo">
+<option>Masculino</option>
+<option>Feminino</option>
+<option>Prefiro não informar</option>
+</select>
+
+<label>Vai participar?</label>
+<select id="participa">
+<option value="sim">✅ Sim, vou participar</option>
+<option value="nao">❌ Não vou participar</option>
+</select>
+
+<h2>🎮 Modalidade</h2>
+<label><input type="checkbox" class="modo" value="1v1"> 1v1</label><br>
+<label><input type="checkbox" class="modo" value="2v2"> 2v2</label><br>
+<label><input type="checkbox" class="modo" value="4v4 TOP KILLERS"> 4v4 — TOP KILLERS</label>
+
+<br><br>
+<label>PIX</label>
+<input id="pix" placeholder="Chave PIX">
+
+<button onclick="salvar()">SALVAR INSCRIÇÃO</button>
+<p id="status"></p>
+</div>
+
+<div class="card" id="chatArea">
+<h2>💬 CHAT TOP KILLERS</h2>
+<p><small>Deixe sua opinião e converse com a guilda.</small></p>
+
+<div class="chat" id="chat"></div>
+
+<input id="chatNick" placeholder="Seu Nick">
+<textarea id="mensagem" placeholder="Digite sua mensagem..."></textarea>
+<button onclick="enviar()">ENVIAR MENSAGEM 💬</button>
+</div>
+
+<div class="card admin">
+<h2>👑 PAINEL ADM — TOP KILLERS</h2>
+<p>Área exclusiva da administração.</p>
+
+<div id="loginAdm">
+<input id="senhaAdm" type="password" placeholder="Senha do ADM">
+<button onclick="entrarAdm()">ENTRAR COMO ADM</button>
+</div>
+
+<div id="painelAdm" style="display:none">
+<h3>📊 Controle de membros</h3>
+
+<div>
+<span class="badge">👥 Total: <b id="total">0</b></span>
+<span class="badge">✅ Participam: <b id="totalSim">0</b></span>
+<span class="badge">❌ Não participam: <b id="totalNao">0</b></span>
+</div>
+
+<br>
+<div id="lista"></div>
+
+<br>
+<button onclick="sairAdm()">SAIR DO PAINEL</button>
+</div>
+</div>
+
+</main>
+
+<script>
+let imagem="";
+
+function foto(input){
+ const f=input.files[0];
+ if(!f)return;
+ const r=new FileReader();
+ r.onload=e=>{
+  imagem=e.target.result;
+  document.getElementById("avatar").src=imagem;
+ };
+ r.readAsDataURL(f);
+}
+
+function salvar(){
+ let nome=document.getElementById("nome").value.trim();
+ let nick=document.getElementById("nick").value.trim();
+ let idff=document.getElementById("idff").value.trim();
+ let idade=document.getElementById("idade").value;
+ let sexo=document.getElementById("sexo").value;
+ let participa=document.getElementById("participa").value;
+ let pix=document.getElementById("pix").value.trim();
+
+ let modos=[...document.querySelectorAll(".modo:checked")].map(x=>x.value);
+
+ if(!nome||!nick||!idff){
+  alert("Preencha Nome, Nick e ID.");
+  return;
+ }
+
+ let membros=JSON.parse(localStorage.getItem("tk_membros")||"[]");
+
+ membros.push({
+  nome,nick,idff,idade,sexo,participa,pix,
+  modos:modos.join(", "),
+  imagem
+ });
+
+ localStorage.setItem("tk_membros",JSON.stringify(membros));
