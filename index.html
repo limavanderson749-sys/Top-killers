@@ -1,182 +1,344 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TOP KILLERS 🔥</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  background:
-    radial-gradient(circle at top right,#341700 0,transparent 30%),
-    #05070a;
-  color:#fff;
-  font-family:Arial,sans-serif
+*{box-sizing:border-box}body{margin:0;background:#06080c;color:#fff;font-family:Arial,sans-serif}header{padding:16px;background:#090d12;border-bottom:1px solid #333;position:sticky;top:0;z-index:5}.top{max-width:900px;margin:auto;display:flex;justify-content:space-between;align-items:center}.logo{font-size:25px;font-weight:900}.logo b,h2{color:#ffb000}main{max-width:900px;margin:auto;padding:18px}.card{background:#0d131b;border:1px solid #303947;border-radius:14px;padding:18px;margin:16px 0}input,select,textarea{width:100%;padding:13px;margin:6px 0 10px;background:#070a0f;color:#fff;border:1px solid #384351;border-radius:8px;font-size:16px}button{padding:13px 17px;border:0;border-radius:8px;background:#ffb000;color:#111;font-weight:900;cursor:pointer}.dark{background:#202833;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none}.avatar{width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #ffb000;background:#222}.chat{height:330px;overflow:auto;background:#06090d;border:1px solid #303947;border-radius:9px;padding:10px}.msg{background:#151d27;padding:10px;border-radius:8px;margin:7px 0}.msg b{color:#ffca28}.ok{color:#60e796}.err{color:#ff6978}.member{padding:12px;border-bottom:1px solid #303947}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#111923;padding:12px;border-radius:9px}.stat b{display:block;font-size:25px;color:#ffb000}@media(max-width:600px){.grid,.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="top">
+<div class="logo"><b>TK</b> TOP KILLERS</div>
+<button class="dark" onclick="abrirAdm()">👑 ADM</button>
+</div>
+</header>
+
+<main>
+
+<div id="login" class="card">
+<h2>🔥 Entrada dos membros</h2>
+<input id="senha" type="password" placeholder="Senha da guilda">
+<button onclick="entrar()">ENTRAR</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="site" class="hidden">
+
+<div class="card">
+<h2>👤 Cadastro do membro</h2>
+
+<div style="text-align:center">
+<img id="avatar" class="avatar">
+<input id="foto" type="file" accept="image/*">
+</div>
+
+<div class="grid">
+<input id="nome" placeholder="Nome">
+<input id="nick" placeholder="Nick">
+<input id="game_id" placeholder="ID do Free Fire">
+<input id="idade" type="number" placeholder="Idade">
+
+<select id="genero">
+<option value="">Masculino ou feminino?</option>
+<option>Masculino</option>
+<option>Feminino</option>
+<option>Prefiro não informar</option>
+</select>
+
+<input id="celular" placeholder="WhatsApp">
+</div>
+
+<input id="pix" placeholder="Chave PIX">
+
+<select id="participa">
+<option value="true">✅ Vou participar</option>
+<option value="false">❌ Não vou participar</option>
+</select>
+
+<select id="modalidade">
+<option value="">Escolha a modalidade</option>
+<option>1V1</option>
+<option>2V2</option>
+<option>4V4 TOP KILLERS</option>
+<option>X-Treino</option>
+</select>
+
+<select id="tipo">
+<option>Grátis</option>
+<option>Apostado 18+</option>
+</select>
+
+<button onclick="salvar()">SALVAR INSCRIÇÃO</button>
+<p id="cadMsg"></p>
+</div>
+
+<div class="card">
+<h2>💬 CHAT TOP KILLERS</h2>
+
+<div id="chat" class="chat">Carregando...</div>
+
+<input id="chatNick" placeholder="Seu Nick">
+<textarea id="texto" maxlength="300" placeholder="Digite sua mensagem"></textarea>
+
+<button onclick="enviar()">ENVIAR 💬</button>
+<p id="chatMsg"></p>
+</div>
+
+</div>
+
+<div id="adm" class="hidden">
+<div class="card">
+
+<div id="admLogin">
+<h2>👑 Portal ADM</h2>
+<input id="admSenha" type="password" placeholder="Senha exclusiva do ADM">
+<button onclick="entrarAdm()">ENTRAR NO PAINEL</button>
+<button class="dark" onclick="fecharAdm()">VOLTAR</button>
+<p id="admMsg"></p>
+</div>
+
+<div id="painel" class="hidden">
+<h2>🔥 PAINEL TOP KILLERS</h2>
+
+<div class="stats">
+<div class="stat"><b id="total">0</b>Membros</div>
+<div class="stat"><b id="sim">0</b>Participam</div>
+<div class="stat"><b id="nao">0</b>Não participam</div>
+</div>
+
+<br>
+<button onclick="carregarAdm()">🔄 ATUALIZAR</button>
+<button class="dark" onclick="sairAdm()">SAIR</button>
+
+<div id="membros"></div>
+</div>
+
+</div>
+</div>
+
+</main>
+
+<script>
+const URL="https://yqvibifsssvkodxjvazi.supabase.co";
+const KEY="sb_publishable_b6_MmXSzLwJ2hVYbK_OBkQ_AEelZVPO";
+const db=supabase.createClient(URL,KEY);
+let fotoAtual="";
+
+function $(x){return document.getElementById(x)}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+
+function entrar(){
+ if($("senha").value!=="1234"){
+  $("loginMsg").className="err";
+  $("loginMsg").textContent="Senha incorreta";
+  return;
+ }
+ sessionStorage.tk="1";
+ $("login").classList.add("hidden");
+ $("site").classList.remove("hidden");
+ iniciarChat();
 }
-header{
-  position:sticky;top:0;z-index:10;
-  background:#070a0ecc;
-  backdrop-filter:blur(10px);
-  border-bottom:1px solid #292f38;
-  padding:14px 18px
+
+if(sessionStorage.tk==="1"){
+ $("login").classList.add("hidden");
+ $("site").classList.remove("hidden");
+ setTimeout(iniciarChat,300);
 }
-.top{
-  max-width:1000px;margin:auto;
-  display:flex;justify-content:space-between;align-items:center
+
+$("foto").onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  fotoAtual=r.result;
+  $("avatar").src=fotoAtual;
+ };
+ r.readAsDataURL(f);
+};
+
+$("avatar").src="data:image/svg+xml,"+encodeURIComponent(
+'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="%23222"/><circle cx="50" cy="36" r="20" fill="%23ffb000"/><circle cx="50" cy="100" r="38" fill="%23ffb000"/></svg>'
+);
+
+async function salvar(){
+ const idade=Number($("idade").value);
+ const participa=$("participa").value==="true";
+
+ if(!$("nome").value||!$("nick").value||!$("game_id").value||!idade||!$("genero").value||!$("celular").value||!$("pix").value){
+  $("cadMsg").className="err";
+  $("cadMsg").textContent="Preencha todos os campos.";
+  return;
+ }
+
+ if(participa&&!$("modalidade").value){
+  $("cadMsg").className="err";
+  $("cadMsg").textContent="Escolha a modalidade.";
+  return;
+ }
+
+ if($("tipo").value==="Apostado 18+"&&idade<18){
+  $("cadMsg").className="err";
+  $("cadMsg").textContent="Apostado é somente 18+.";
+  return;
+ }
+
+ const {error}=await db.from("members").insert({
+  nome:$("nome").value.trim(),
+  nick:$("nick").value.trim(),
+  game_id:$("game_id").value.trim(),
+  idade,
+  genero:$("genero").value,
+  celular:$("celular").value.trim(),
+  pix:$("pix").value.trim(),
+  avatar_url:fotoAtual||null,
+  participa,
+  modalidade:participa?$("modalidade").value:null,
+  tipo_evento:participa?$("tipo").value:null
+ });
+
+ if(error){
+  console.log(error);
+  $("cadMsg").className="err";
+  $("cadMsg").textContent="Erro ao salvar inscrição.";
+  return;
+ }
+
+ localStorage.tkNick=$("nick").value.trim();
+ $("chatNick").value=localStorage.tkNick;
+ $("cadMsg").className="ok";
+ $("cadMsg").textContent="✅ Inscrição salva!";
 }
-.logo{font-size:25px;font-weight:900}
-.logo span{color:#ffb000}
-main{max-width:1000px;margin:auto;padding:20px}
-.hero{
-  padding:45px 5px 25px
+
+async function carregarChat(){
+ const {data,error}=await db.from("chat_messages").select("*").order("created_at",{ascending:true}).limit(100);
+
+ if(error){
+  $("chat").innerHTML='<span class="err">Erro ao carregar chat</span>';
+  return;
+ }
+
+ $("chat").innerHTML=(data||[]).map(m=>
+  `<div class="msg"><b>${esc(m.nick)}</b><br>${esc(m.mensagem)}</div>`
+ ).join("")||"Nenhuma mensagem ainda.";
+
+ $("chat").scrollTop=$("chat").scrollHeight;
 }
-.hero h1{
-  font-size:54px;
-  line-height:.95;
-  margin:8px 0
+
+async function enviar(){
+ const nick=$("chatNick").value.trim();
+ const mensagem=$("texto").value.trim();
+
+ if(!nick||!mensagem){
+  $("chatMsg").className="err";
+  $("chatMsg").textContent="Digite Nick e mensagem.";
+  return;
+ }
+
+ const {error}=await db.from("chat_messages").insert({
+  nick,
+  mensagem,
+  avatar_url:fotoAtual||null
+ });
+
+ if(error){
+  $("chatMsg").className="err";
+  $("chatMsg").textContent="Erro ao enviar.";
+  return;
+ }
+
+ $("texto").value="";
+ localStorage.tkNick=nick;
+ $("chatMsg").className="ok";
+ $("chatMsg").textContent="Enviado ✅";
 }
-.hero h1 span{color:#ffb000}
-.hero p{color:#a7b0bc;line-height:1.6}
-.card{
-  background:linear-gradient(145deg,#111820,#090d12);
-  border:1px solid #303844;
-  border-radius:15px;
-  padding:20px;
-  margin:16px 0
+
+let canal=false;
+function iniciarChat(){
+ if(canal)return;
+ canal=true;
+
+ if(localStorage.tkNick)$("chatNick").value=localStorage.tkNick;
+
+ carregarChat();
+
+ db.channel("tk-chat")
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},()=>carregarChat())
+ .subscribe();
 }
-h2{margin:4px 0 16px;color:#ffb000}
-label{
-  display:block;
-  font-size:13px;
-  font-weight:800;
-  margin:10px 0 5px
+
+function abrirAdm(){
+ $("login").classList.add("hidden");
+ $("site").classList.add("hidden");
+ $("adm").classList.remove("hidden");
 }
-input,select,textarea{
-  width:100%;
-  padding:13px;
-  background:#070a0e;
-  border:1px solid #36404c;
-  border-radius:9px;
-  color:#fff;
-  font-size:16px
+
+function fecharAdm(){
+ $("adm").classList.add("hidden");
+ if(sessionStorage.tk==="1")$("site").classList.remove("hidden");
+ else $("login").classList.remove("hidden");
 }
-textarea{min-height:95px;resize:vertical}
-button,.btn{
-  display:inline-block;
-  border:0;
-  border-radius:9px;
-  padding:13px 16px;
-  background:linear-gradient(135deg,#ffd000,#ff7a00);
-  color:#111;
-  font-weight:900;
-  cursor:pointer
+
+async function entrarAdm(){
+ const senha=$("admSenha").value.trim();
+
+ if(!senha){
+  $("admMsg").className="err";
+  $("admMsg").textContent="Digite a senha.";
+  return;
+ }
+
+ sessionStorage.admSenha=senha;
+
+ const ok=await carregarAdm();
+
+ if(ok){
+  $("admLogin").classList.add("hidden");
+  $("painel").classList.remove("hidden");
+ }else{
+  sessionStorage.removeItem("admSenha");
+ }
 }
-.dark{
-  background:#151c24!important;
-  color:#fff!important;
-  border:1px solid #35404b!important
+
+async function carregarAdm(){
+ const senha=sessionStorage.admSenha;
+
+ const {data,error}=await db.rpc("adm_members",{p_senha:senha});
+
+ if(error){
+  $("admMsg").className="err";
+  $("admMsg").textContent="Senha ADM incorreta ou painel ainda não ativado.";
+  return false;
+ }
+
+ const a=data||[];
+ $("total").textContent=a.length;
+ $("sim").textContent=a.filter(x=>x.participa).length;
+ $("nao").textContent=a.filter(x=>!x.participa).length;
+
+ $("membros").innerHTML=a.map(x=>`
+ <div class="member">
+ <b>${esc(x.nick)}</b> — ${esc(x.nome)}<br>
+ ID: ${esc(x.game_id)} | Idade: ${x.idade||"-"}<br>
+ ${esc(x.genero)} | ${x.participa?"✅ Participa":"❌ Não participa"}<br>
+ Modalidade: ${esc(x.modalidade||"-")}<br>
+ WhatsApp: ${esc(x.celular||"-")}<br>
+ PIX: ${esc(x.pix||"-")}
+ </div>`).join("")||"<p>Nenhum membro ainda.</p>";
+
+ return true;
 }
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.avatar{
-  width:100px;height:100px;
-  border-radius:50%;
-  object-fit:cover;
-  border:3px solid #ffb000;
-  background:#202832
+
+function sairAdm(){
+ sessionStorage.removeItem("admSenha");
+ $("painel").classList.add("hidden");
+ $("admLogin").classList.remove("hidden");
+ $("admSenha").value="";
 }
-.modeGrid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:8px
-}
-.mode{
-  background:#090d12;
-  border:1px solid #36404b;
-  border-radius:8px;
-  padding:11px;
-  text-align:center
-}
-.mode input{width:auto}
-.chatFeed{
-  height:360px;
-  overflow:auto;
-  background:#06090d;
-  border:1px solid #303844;
-  border-radius:10px;
-  padding:12px;
-  margin-bottom:12px
-}
-.msg{
-  padding:11px;
-  margin:8px 0;
-  background:#121922;
-  border-radius:10px
-}
-.msgHead{
-  display:flex;
-  align-items:center;
-  gap:9px
-}
-.msgAvatar{
-  width:36px;height:36px;
-  border-radius:50%;
-  object-fit:cover;
-  background:#222
-}
-.msg b{color:#ffd04a}
-.msg small{color:#788492}
-.msg p{margin:7px 0 0;white-space:pre-wrap}
-.status{
-  font-size:13px;
-  min-height:18px;
-  margin:10px 0
-}
-.good{color:#58e594}
-.bad{color:#ff7582}
-.hidden{display:none!important}
-.admBox{
-  border:1px solid #ffb000;
-  box-shadow:0 0 40px #ff910011
-}
-.stats{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:9px;
-  margin:15px 0
-}
-.stat{
-  background:#10171f;
-  border:1px solid #2d3742;
-  border-radius:10px;
-  padding:14px
-}
-.stat b{
-  display:block;
-  color:#ffcf28;
-  font-size:26px
-}
-.memberCard{
-  background:#0b1016;
-  border:1px solid #293440;
-  border-radius:10px;
-  padding:13px;
-  margin:10px 0
-}
-.memberCard p{margin:5px 0;color:#b2bcc7;font-size:13px}
-.notice{
-  font-size:12px;
-  color:#8d99a7;
-  line-height:1.5
-}
-.login{
-  max-width:520px;
-  margin:60px auto
-}
-@media(max-width:650px){
-  .grid{grid-template-columns:1fr}
-  .modeGrid{grid
+</script>
+
+</body>
+</html>
